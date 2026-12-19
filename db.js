@@ -35,9 +35,6 @@ db.exec(`
     details TEXT NULL,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
   );
-
-  CREATE INDEX IF NOT EXISTS idx_activity_logs_created_at ON activity_logs(created_at);
-  CREATE INDEX IF NOT EXISTS idx_files_expires_at ON files(expires_at);
 `);
 
 const columnsToAdd = [
@@ -46,18 +43,30 @@ const columnsToAdd = [
   { name: 'download_count', type: 'INTEGER DEFAULT 0' },
   { name: 'is_starred', type: 'INTEGER DEFAULT 0' },
   { name: 'mime_type', type: 'TEXT' },
+  { name: 'description', type: 'TEXT NULL' },
+  { name: 'is_trashed', type: 'INTEGER DEFAULT 0' },
+  { name: 'trashed_at', type: 'DATETIME NULL' },
   { name: 'expires_at', type: 'DATETIME NULL' },
   { name: 'share_password_hash', type: 'TEXT NULL' },
   { name: 'max_downloads', type: 'INTEGER NULL' },
   { name: 'share_token_revoked', type: 'INTEGER DEFAULT 0' }
 ];
 
+const existingColumns = db.prepare("PRAGMA table_info(files)").all().map(c => c.name);
+
 columnsToAdd.forEach(col => {
-  try {
-    db.exec(`ALTER TABLE files ADD COLUMN ${col.name} ${col.type}`);
-  } catch (e) {
-    // Sütun zaten varsa hata verme
+  if (!existingColumns.includes(col.name)) {
+    try {
+      db.exec(`ALTER TABLE files ADD COLUMN ${col.name} ${col.type}`);
+    } catch (e) {
+      // Ignore if already exists
+    }
   }
 });
+
+db.exec(`
+  CREATE INDEX IF NOT EXISTS idx_activity_logs_created_at ON activity_logs(created_at);
+  CREATE INDEX IF NOT EXISTS idx_files_expires_at ON files(expires_at);
+`);
 
 module.exports = db;

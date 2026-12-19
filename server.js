@@ -31,7 +31,19 @@ if (!AUTH_ENABLED) {
 }
 
 // HTTPS'e geçince bunları geri aç
-app.use(helmet({ contentSecurityPolicy: { useDefaults: true, directives: { 'upgrade-insecure-requests': null } }, hsts: false }));
+app.use(helmet({ 
+  contentSecurityPolicy: { 
+    useDefaults: true, 
+    directives: { 
+      'upgrade-insecure-requests': null,
+      scriptSrc: ["'self'", "https://cdn.tailwindcss.com", "'unsafe-inline'"],
+      styleSrc: ["'self'", "'unsafe-inline'"]
+    } 
+  }, 
+  hsts: false,
+  crossOriginOpenerPolicy: false,
+  originAgentCluster: false
+}));
 app.use(express.static(path.join(__dirname, 'public')));
 
 const uploadsDir = path.join(__dirname, 'uploads');

@@ -1,0 +1,53 @@
+
+---
+
+### 📋 Güncellenmiş Adım Adım Yapılacaklar Listesi (Faz 1)
+
+#### Adım 1: Proje Kurulumu ve Bağımlılıklar
+1. Node.js projesi başlat (`npm init -y`).
+2. Gerekli paketleri yükle:
+   * `express` (Web sunucusu ve JSON API)
+   * `better-sqlite3` (Senkron ve hızlı SQLite veritabanı)
+   * `multer` (Dosya yükleme yönetimi)
+   * `dotenv` (Çevresel değişkenler)
+   * `uuid` (Paylaşım linkleri için güvenli token üretimi)
+   * `helmet` (HTTP başlık güvenliği için - `nosniff` ve diğer korumalar)
+   * `express-rate-limit` (API isteklerini sınırlamak için)
+3. `.gitignore` dosyasını oluştur (`node_modules/`, `uploads/`, `data/`, `.env`).
+
+#### Adım 2: Veritabanı Yapılandırması (`db.js`)
+1. `better-sqlite3` ile `data/database.sqlite` bağlantısını kur.
+2. `files` tablosunu oluştur:
+   * `id` (Primary Key)
+   * `original_name` (Kullanıcının yüklediği orijinal dosya adı - gösterim için)
+   * `stored_name` (Uzantı kara listesi kullanılmayacağı için `uuid` ile üretilen rastgele sunucu adı)
+   * `share_token` (İndirme ve paylaşım için güvenli UUID token)
+   * `file_size` (Dosya boyutu)
+   * `created_at` (Yüklenme tarihi)
+
+#### Adım 3: Sunucu ve Güvenlik Mantığı (`server.js`)
+1. Express uygulamasını başlat, `helmet` ve `rate-limit` middleware'lerini ekle (`X-Content-Type-Options: nosniff` başlığı otomatik aktif olacak).
+2. `public` klasörünü statik servis olarak ayarla (`express.static`).
+3. **Multer Ayarı:** Dosyaları `uploads/` klasörüne orijinal adıyla değil, `uuid` kullanarak rastgele isimlerle kaydet.
+
+#### Adım 4: API Endpoint'lerinin Yazılması (`server.js`)
+1. **`POST /api/upload`:** Dosya yükleme API'si. Dosyayı kaydet, veritabanına `original_name`, rastgele `stored_name` ve `share_token` ekle, başarılı yanıt dön.
+2. **`GET /api/files`:** Yüklenen dosyaların listesini ve `share_token` içeren indirme linklerini JSON olarak dön.
+3. **`DELETE /api/files/:id`:** Veritabanından dosyayı bul, `uploads/` klasöründen fiziksel olarak sil ve veritabanı kaydını kaldır.
+4. **`GET /download/:token` (İndirme):** 
+   * Sadece `share_token` ile eşleşen dosyayı veritabanında ara.
+   * `res.download()` kullanarak dosyayı her zaman `Content-Disposition: attachment` başlığıyla (tarayıcıda çalıştırmadan, doğrudan indirerek) sun.
+
+#### Adım 5: Düz HTML Arayüzü (`public/index.html`)
+1. Basit bir HTML iskeleti oluştur.
+2. Dosya seçme formu ve yükle butonu ekle.
+3. JavaScript `fetch` API kullanarak:
+   * Sayfa yüklendiğinde dosyaları listele (`GET /api/files`).
+   * Form gönderildiğinde dosyayı yükle (`POST /api/upload`).
+   * Silme butonuna basıldığında dosyayı sil (`DELETE /api/files/:id`).
+   * Paylaşım linklerini (`/download/:token`) kullanıcıya kopyalanabilir şekilde göster.
+
+#### Adım 6: Test ve Doğrulama
+1. Uygulamayı başlat (`node server.js`).
+2. Farklı dosya türlerini yükleyerek rastgele adlandırma ve `nosniff` / `attachment` davranışlarını test et.
+3. ID ile indirme yapılamadığını, sadece `share_token` ile dosya indirilebildiğini doğrula.

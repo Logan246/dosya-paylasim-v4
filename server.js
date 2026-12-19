@@ -10,6 +10,25 @@ require('dotenv').config();
 const app = express();
 const PORT = process.env.PORT || 3000;
 const HOST = process.env.HOST || '127.0.0.1';
+const AUTH_ENABLED = process.env.AUTH_ENABLED === 'true';
+
+if (!AUTH_ENABLED) {
+  const isAllowedHost = (h) => {
+    if (h === '127.0.0.1' || h === 'localhost' || h === '::1') return true;
+    if (h && h.startsWith('100.')) {
+      const parts = h.split('.');
+      if (parts.length === 4) {
+        const sec = parseInt(parts[1], 10);
+        if (sec >= 64 && sec <= 127) return true;
+      }
+    }
+    return false;
+  };
+  if (!isAllowedHost(HOST)) {
+    console.error('Güvenlik hatası: AUTH_ENABLED false iken HOST sadece localhost veya Tailscale (100.64.0.0/10) olabilir.');
+    process.exit(1);
+  }
+}
 
 // HTTPS'e geçince bunları geri aç
 app.use(helmet({ contentSecurityPolicy: { useDefaults: true, directives: { 'upgrade-insecure-requests': null } }, hsts: false }));
@@ -34,7 +53,16 @@ const upload = multer({
   limits: { fileSize: 100 * 1024 * 1024 }
 });
 
-app.post('/api/upload', (req, res) => {
+const requireAuth = (req, res, next) => {
+  if (!AUTH_ENABLED) {
+    req.user = { id: 1 };
+    next();
+  } else {
+    res.status(501).json({ error: "Giriş sistemi henüz yok" });
+  }
+};
+
+app.post('/api/upload', requireAuth, (req, res) => {
   upload.single('file')(req, res, (err) => {
     if (err instanceof multer.MulterError) {
       if (err.code === 'LIMIT_FILE_SIZE') {
@@ -53,13 +81,14 @@ app.post('/api/upload', (req, res) => {
     const stored_name = req.file.filename;
     const file_size = req.file.size;
     const share_token = crypto.randomUUID();
+    const user_id = req.user.id;
 
     try {
       const stmt = db.prepare(`
-        INSERT INTO files (original_name, stored_name, share_token, file_size)
-        VALUES (?, ?, ?, ?)
+        INSERT INTO files (original_name, stored_name, share_token, file_size, user_id)
+        VALUES (?, ?, ?, ?, ?)
       `);
-      const info = stmt.run(original_name, stored_name, share_token, file_size);
+      const info = stmt.run(original_name, stored_name, share_token, file_size, user_id);
       
       res.json({
         id: info.lastInsertRowid,
@@ -72,7 +101,7 @@ app.post('/api/upload', (req, res) => {
   });
 });
 
-app.get('/api/files', (req, res) => {
+app.get('/api/files', requireAuth, (req, res) => {
   try {
     const files = db.prepare('SELECT id, original_name, file_size, created_at, share_token FROM files ORDER BY created_at DESC').all();
     res.json(files);
@@ -106,7 +135,7 @@ app.get('/download/:token', (req, res) => {
   }
 });
 
-app.delete('/api/files/:id', (req, res) => {
+app.delete('/api/files/:id', requireAuth, (req, res) => {
   const id = Number(req.params.id);
   if (isNaN(id)) {
     return res.status(400).json({ error: 'Invalid ID' });

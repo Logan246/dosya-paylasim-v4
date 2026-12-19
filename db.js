@@ -21,4 +21,10 @@ db.exec(`
   )
 `);
 
+try {
+  db.exec(`ALTER TABLE files ADD COLUMN user_id INTEGER DEFAULT 1`);
+} catch (e) {
+  // Sütun zaten varsa hata yok
+}
+
 module.exports = db;

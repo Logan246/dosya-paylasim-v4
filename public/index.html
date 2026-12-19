@@ -3,102 +3,172 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dosya Paylaşım Paneli</title>
+  <title>Kişisel Bulut Dosya Yöneticisi</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col justify-between selection:bg-indigo-500 selection:text-white">
-  <div class="max-w-5xl mx-auto px-4 py-8 w-full">
-    <!-- Üst Başlık ve Özet Rozetleri -->
-    <header class="flex flex-col sm:flex-row items-center justify-between gap-4 mb-8 bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
-      <div>
-        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Dosya Paylaşım Paneli</h1>
-        <p class="text-sm text-slate-500 mt-1">Dosyalarınızı güvenle yükleyin, hızlıca paylaşın ve yönetin.</p>
-      </div>
-      <div class="flex items-center gap-3 w-full sm:w-auto justify-end">
-        <div class="bg-slate-100 px-4 py-2 rounded-xl text-xs font-medium text-slate-600 flex items-center gap-2">
-          <span>Toplam Dosya:</span>
-          <span id="toplamDosyaSayisi" class="font-bold text-slate-900">0</span>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex selection:bg-indigo-500 selection:text-white">
+  
+  <!-- Sidebar -->
+  <aside class="w-64 bg-white border-r border-slate-200 hidden md:flex flex-col justify-between p-6 shrink-0">
+    <div>
+      <div class="flex items-center gap-3 mb-8">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+          KB
         </div>
-        <div class="bg-slate-100 px-4 py-2 rounded-xl text-xs font-medium text-slate-600 flex items-center gap-2">
-          <span>Toplam Boyut:</span>
-          <span id="toplamDosyaBoyutu" class="font-bold text-slate-900">0 B</span>
+        <div>
+          <h1 class="font-bold text-slate-900 leading-tight">Kişisel Bulut</h1>
+          <p class="text-xs text-slate-500">Dosya Yöneticisi</p>
+        </div>
+      </div>
+
+      <nav class="space-y-1">
+        <button id="navTumDosyalar" class="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-indigo-600 bg-indigo-50 transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+          Tüm Dosyalar
+        </button>
+        <button id="navYildizlilar" class="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
+          Yıldızlılar
+        </button>
+      </nav>
+    </div>
+
+    <!-- Depolama Alanı Çubuğu -->
+    <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200">
+      <div class="flex justify-between items-center text-xs font-medium text-slate-600 mb-2">
+        <span>Depolama</span>
+        <span id="depolamaMetin">0 MB / 1 GB</span>
+      </div>
+      <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+        <div id="depolamaCubuk" class="bg-indigo-600 h-full w-0 transition-all duration-500"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Ana İçerik Alanı -->
+  <main class="flex-1 flex flex-col min-w-0">
+    <!-- Üst Bar -->
+    <header class="bg-white border-b border-slate-200 px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-4 sticky top-0 z-30">
+      <!-- Breadcrumb -->
+      <nav id="breadcrumbContainer" class="flex items-center gap-2 text-sm font-medium text-slate-600 overflow-x-auto w-full sm:w-auto">
+        <button data-id="null" class="hover:text-indigo-600 transition-colors">Ana Dizin</button>
+      </nav>
+
+      <!-- Aksiyonlar ve Arama -->
+      <div class="flex items-center gap-3 w-full sm:w-auto justify-end flex-wrap">
+        <input type="text" id="aramaKutusu" placeholder="Dosya veya klasör ara..." class="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 text-xs text-slate-700 focus:outline-none focus:border-indigo-500 transition-colors w-full sm:w-60">
+        
+        <div class="flex items-center gap-2">
+          <button id="yeniKlasorAcBtn" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl text-xs font-medium transition-colors flex items-center gap-1.5 shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 13h6m-3-3v6m-9 1V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+            Yeni Klasör
+          </button>
+          <button id="dosyaYukleBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-xs font-medium transition-colors shadow-sm flex items-center gap-1.5 shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+            Dosya Yükle
+          </button>
+          <input type="file" id="gizliDosyaInput" class="hidden" multiple>
+        </div>
+
+        <!-- Görünüm Değiştirici -->
+        <div class="flex items-center bg-slate-100 p-1 rounded-xl">
+          <button id="listeGorunumBtn" class="p-1.5 rounded-lg text-indigo-600 bg-white shadow-sm transition-all" title="Liste Görünümü">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
+          </button>
+          <button id="izgaraGorunumBtn" class="p-1.5 rounded-lg text-slate-500 hover:text-slate-700 transition-all" title="Izgara Görünümü">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+          </button>
         </div>
       </div>
     </header>
 
-    <!-- Toast / Bildirim Alanı -->
-    <div id="toast" class="fixed top-4 right-4 z-50 transition-all duration-300 transform translate-y-[-200%] opacity-0 px-4 py-3 rounded-xl shadow-lg text-sm font-medium"></div>
+    <!-- İçerik Alanı -->
+    <div id="dropZone" class="flex-1 p-6 overflow-y-auto">
+      <!-- Klasörler Bölümü -->
+      <div id="klasorlerBolum" class="mb-8">
+        <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-4">Klasörler</h3>
+        <div id="klasorlerGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"></div>
+      </div>
 
-    <!-- Sürükle-Bırak Yükleme Alanı -->
-    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 mb-8">
-      <form id="yukleForm" class="flex flex-col">
-        <div id="dropZone" class="w-full border-2 border-dashed border-slate-300 rounded-xl p-8 text-center cursor-pointer hover:border-indigo-500 transition-all bg-slate-50/50 hover:bg-indigo-50/30 flex flex-col items-center justify-center gap-3">
-          <div class="w-12 h-12 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
-            </svg>
-          </div>
-          <div>
-            <p class="text-sm font-semibold text-slate-700">Dosyayı buraya sürükleyin veya seçmek için tıklayın</p>
-            <p class="text-xs text-slate-400 mt-1">Maksimum dosya boyutu: 100 MB</p>
-          </div>
-          <input type="file" id="dosyaSec" class="hidden" required>
+      <!-- Dosyalar Bölümü -->
+      <div>
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Dosyalar</h3>
+          <select id="siralamaSecim" class="bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-600 focus:outline-none focus:border-indigo-500">
+            <option value="date">En Yeni</option>
+            <option value="name">İsme Göre (A-Z)</option>
+            <option value="size">Boyuta Göre</option>
+          </select>
         </div>
 
-        <div id="secilenDosyaBilgi" class="w-full mt-4 hidden flex flex-col sm:flex-row items-center justify-between gap-4 bg-slate-50 px-4 py-3 rounded-xl border border-slate-200">
-          <div class="flex items-center gap-3 truncate w-full sm:w-auto">
-            <div class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-              </svg>
-            </div>
-            <div class="truncate">
-              <p id="dosyaAdiText" class="text-sm font-semibold text-slate-700 truncate"></p>
-              <p id="dosyaBoyutText" class="text-xs text-slate-400"></p>
-            </div>
-          </div>
-          <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
-            <button type="button" id="iptalSecimDugme" class="px-4 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-200 transition-colors">İptal</button>
-            <button type="submit" id="yukleDugme" class="flex-1 sm:flex-none bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-xl font-medium text-xs transition-colors shadow-sm">Yüklemeyi Başlat</button>
+        <!-- Liste Görünümü -->
+        <div id="listeGörünümKapsayici" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
+                  <th class="py-3.5 px-6">Dosya Adı</th>
+                  <th class="py-3.5 px-6">Boyut</th>
+                  <th class="py-3.5 px-6">Tarih</th>
+                  <th class="py-3.5 px-6">İndirme</th>
+                  <th class="py-3.5 px-6 text-right">İşlemler</th>
+                </tr>
+              </thead>
+              <tbody id="liste" class="divide-y divide-slate-100"></tbody>
+            </table>
           </div>
         </div>
-      </form>
+
+        <!-- Izgara Görünümü -->
+        <div id="izgaraGörünümKapsayici" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 hidden"></div>
+
+        <!-- Boş Durum -->
+        <div id="bos" class="py-20 text-center text-slate-400 text-sm hidden flex flex-col items-center justify-center gap-2 bg-white rounded-2xl border border-slate-200 mt-4">
+          <svg class="w-12 h-12 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+          <span>Bu dizinde henüz dosya veya klasör bulunmuyor.</span>
+        </div>
+      </div>
     </div>
+  </main>
 
-    <!-- Dosya Listesi ve Arama -->
-    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-      <div class="px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row justify-between items-center gap-4">
-        <h2 class="font-semibold text-slate-900">Yüklenen Dosyalar</h2>
-        <div class="w-full sm:w-72">
-          <input type="text" id="aramaKutusu" placeholder="Dosyalar içinde ara..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 text-xs text-slate-700 focus:outline-none focus:border-indigo-500 transition-colors">
-        </div>
+  <!-- Toast / Bildirim -->
+  <div id="toast" class="fixed bottom-6 right-6 z-50 transition-all duration-300 transform translate-y-[200%] opacity-0 px-4 py-3 rounded-xl shadow-lg text-sm font-medium"></div>
+
+  <!-- Önizleme Modalı -->
+  <div id="previewModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+        <h3 id="previewTitle" class="font-semibold text-slate-900 truncate">Önizleme</h3>
+        <button id="previewKapatBtn" class="text-slate-400 hover:text-slate-600 p-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
       </div>
-      <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse text-xs sm:text-sm">
-          <thead>
-            <tr class="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
-              <th class="py-3.5 px-6">Dosya Adı</th>
-              <th class="py-3.5 px-6">Boyut</th>
-              <th class="py-3.5 px-6">Tarih</th>
-              <th class="py-3.5 px-6">Paylaşım Linki</th>
-              <th class="py-3.5 px-6 text-right">İşlemler</th>
-            </tr>
-          </thead>
-          <tbody id="liste" class="divide-y divide-slate-100"></tbody>
-        </table>
-      </div>
-      <div id="bos" class="py-16 text-center text-slate-400 text-sm hidden flex flex-col items-center justify-center gap-2">
-        <svg class="w-12 h-12 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/>
-        </svg>
-        <span>Henüz yüklenmiş dosya bulunmuyor.</span>
+      <div id="previewContent" class="p-6 flex-1 overflow-auto flex items-center justify-center bg-slate-50"></div>
+    </div>
+  </div>
+
+  <!-- Yeni Klasör Modalı -->
+  <div id="yeniKlasorModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
+      <h3 class="font-semibold text-slate-900 mb-4">Yeni Klasör Oluştur</h3>
+      <input type="text" id="yeniKlasorAdiInput" placeholder="Klasör adı" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-700 focus:outline-none focus:border-indigo-500 mb-4">
+      <div class="flex justify-end gap-2">
+        <button id="yeniKlasorIptalBtn" class="px-4 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-100 transition-colors">İptal</button>
+        <button id="yeniKlasorOlusturBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-xl text-xs font-medium transition-colors shadow-sm">Oluştur</button>
       </div>
     </div>
   </div>
 
-  <footer class="text-center py-6 text-xs text-slate-400 border-t border-slate-200 bg-white mt-12">
-    &copy; Dosya Paylaşım Paneli &bull; Güvenli ve Hızlı Dosya Yönetimi
-  </footer>
+  <!-- Taşıma Modalı -->
+  <div id="tasiModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
+      <h3 class="font-semibold text-slate-900 mb-4">Dosyayı Taşı</h3>
+      <div id="tasiKlasorListesi" class="space-y-1 max-h-60 overflow-y-auto mb-4 border border-slate-200 rounded-xl p-2"></div>
+      <div class="flex justify-end gap-2">
+        <button id="tasiIptalBtn" class="px-4 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-100 transition-colors">İptal</button>
+      </div>
+    </div>
+  </div>
 
   <script src="app.js"></script>
 </body>

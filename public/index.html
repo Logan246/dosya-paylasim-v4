@@ -14,7 +14,7 @@
         <h1 class="text-2xl font-bold tracking-tight text-slate-900">Dosya Paylaşım Paneli</h1>
         <p class="text-sm text-slate-500 mt-1">Dosyalarınızı güvenle yükleyin, hızlıca paylaşın ve yönetin.</p>
       </div>
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-3 w-full sm:w-auto justify-end">
         <div class="bg-slate-100 px-4 py-2 rounded-xl text-xs font-medium text-slate-600 flex items-center gap-2">
           <span>Toplam Dosya:</span>
           <span id="toplamDosyaSayisi" class="font-bold text-slate-900">0</span>
@@ -46,7 +46,7 @@
         </div>
 
         <div id="secilenDosyaBilgi" class="w-full mt-4 hidden flex flex-col sm:flex-row items-center justify-between gap-4 bg-slate-50 px-4 py-3 rounded-xl border border-slate-200">
-          <div class="flex items-center gap-3 truncate">
+          <div class="flex items-center gap-3 truncate w-full sm:w-auto">
             <div class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
@@ -57,7 +57,7 @@
               <p id="dosyaBoyutText" class="text-xs text-slate-400"></p>
             </div>
           </div>
-          <div class="flex items-center gap-2 w-full sm:w-auto">
+          <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
             <button type="button" id="iptalSecimDugme" class="px-4 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-200 transition-colors">İptal</button>
             <button type="submit" id="yukleDugme" class="flex-1 sm:flex-none bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-xl font-medium text-xs transition-colors shadow-sm">Yüklemeyi Başlat</button>
           </div>

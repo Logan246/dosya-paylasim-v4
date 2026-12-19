@@ -65,4 +65,4 @@ function toastGoster(mesaj, tur = 'bilgi') {
   if (!toast) return;
   toast.textContent = mesaj;
   toast.className = 'fixed bottom-6 right-6 z-50 transition-all duration-300 transform translate-y-0 opacity-100 px-4 py-3 rounded-xl shadow-lg text-sm font-medium ';
-  if (tur === 'hata') toast.classList.add('bg-red-50', 'text-red-700', 'border', 'border-red-200
+  if (tur === 'hata') toast.classList.add('bg-red-50', 'text-red-700', 'border', 'border-red-200');

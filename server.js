@@ -31,4 +31,106 @@ const storage = multer.diskStorage({
 
 const upload = multer({
   storage: storage,
-  limits: { fileSize:
+  limits: { fileSize: 100 * 1024 * 1024 }
+});
+
+app.post('/api/upload', (req, res) => {
+  upload.single('file')(req, res, (err) => {
+    if (err instanceof multer.MulterError) {
+      if (err.code === 'LIMIT_FILE_SIZE') {
+        return res.status(413).json({ error: 'File size exceeds 100 MB limit' });
+      }
+      return res.status(400).json({ error: err.message });
+    } else if (err) {
+      return res.status(500).json({ error: err.message });
+    }
+
+    if (!req.file) {
+      return res.status(400).json({ error: 'No file uploaded' });
+    }
+
+    const original_name = Buffer.from(req.file.originalname, 'latin1').toString('utf8');
+    const stored_name = req.file.filename;
+    const file_size = req.file.size;
+    const share_token = crypto.randomUUID();
+
+    try {
+      const stmt = db.prepare(`
+        INSERT INTO files (original_name, stored_name, share_token, file_size)
+        VALUES (?, ?, ?, ?)
+      `);
+      const info = stmt.run(original_name, stored_name, share_token, file_size);
+      
+      res.json({
+        id: info.lastInsertRowid,
+        original_name,
+        share_token
+      });
+    } catch (dbErr) {
+      res.status(500).json({ error: dbErr.message });
+    }
+  });
+});
+
+app.get('/api/files', (req, res) => {
+  try {
+    const files = db.prepare('SELECT id, original_name, file_size, created_at, share_token FROM files ORDER BY created_at DESC').all();
+    res.json(files);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+app.get('/download/:token', (req, res) => {
+  const token = req.params.token;
+  if (!uuidRegex.test(token)) {
+    return res.status(404).json({ error: 'Not found' });
+  }
+
+  try {
+    const file = db.prepare('SELECT * FROM files WHERE share_token = ?').get(token);
+    if (!file) {
+      return res.status(404).json({ error: 'Not found' });
+    }
+
+    const filePath = path.join(uploadsDir, file.stored_name);
+    if (!fs.existsSync(filePath)) {
+      return res.status(404).json({ error: 'File not found on disk' });
+    }
+
+    res.download(filePath, file.original_name);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/files/:id', (req, res) => {
+  const id = Number(req.params.id);
+  if (isNaN(id)) {
+    return res.status(400).json({ error: 'Invalid ID' });
+  }
+
+  try {
+    const file = db.prepare('SELECT * FROM files WHERE id = ?').get(id);
+    if (!file) {
+      return res.status(404).json({ error: 'Not found' });
+    }
+
+    const filePath = path.join(uploadsDir, file.stored_name);
+    if (fs.existsSync(filePath)) {
+      fs.unlinkSync(filePath);
+    }
+
+    db.prepare('DELETE FROM files WHERE id = ?').run(id);
+
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.listen(PORT, HOST, () => {
+  console.log(`Server is running at http://${HOST}:${PORT}`);
+});

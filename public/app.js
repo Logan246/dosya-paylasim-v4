@@ -97,36 +97,43 @@ function dosyaIkonuGetir(mime) {
   return `<svg class="w-6 h-6 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>`;
 }
 
-async function veriCek() {
-  if (currentTab === 'activity') {
-    aktiviteYukle();
-    return;
-  }
-  if (currentTab === 'system') {
-    sistemBilgisiYukle();
-    return;
-  }
+async function aktiviteYukle() {
+  if (anaIcerikBolum) anaIcerikBolum.classList.add('hidden');
+  if (sistemBolum) sistemBolum.classList.add('hidden');
+  if (aktiviteBolum) aktiviteBolum.classList.remove('hidden');
 
   try {
-    const search = aramaKutusu ? aramaKutusu.value.trim() : '';
-    let urlFiles = `/api/files?sort=${currentSort}`;
-    let urlFolders = `/api/folders?parentId=${currentFolderId !== null ? currentFolderId : ''}`;
-
-    if (currentTab === 'starred') {
-      urlFiles = `/api/files?starred=1&sort=${currentSort}`;
-      if (klasorlerBolum) klasorlerBolum.style.display = 'none';
-    } else if (search) {
-      urlFiles = `/api/files?search=${encodeURIComponent(search)}&sort=${currentSort}`;
-      if (klasorlerBolum) klasorlerBolum.style.display = 'none';
-    } else {
-      if (klasorlerBolum) klasorlerBolum.style.display = 'block';
-      urlFiles = `/api/files?folderId=${currentFolderId !== null ? currentFolderId : 'null'}&sort=${currentSort}`;
+    const res = await fetch('/api/activity');
+    if (!res.ok) throw new Error('Aktiviteler alınamadı');
+    const logs = await res.json();
+    if (aktiviteListe) {
+      aktiviteListe.replaceChildren(...logs.map(logSatirYap));
     }
+  } catch (err) {
+    toastGoster(err.message, 'hata');
+  }
+}
 
-    const [filesRes, foldersRes] = await Promise.all([
-      fetch(urlFiles),
-      currentTab === 'files' && !search ? fetch(urlFolders) : Promise.resolve({ ok: true, json: () => [] })
-    ]);
+function logSatirYap(log) {
+  const tr = document.createElement('tr');
+  tr.className = 'hover:bg-slate-50/80 transition-colors';
 
-    if (!filesRes.ok) throw new Error('Dosyalar alınamadı');
-    tumDosyalar = await filesRes.json();
+  const islemTd = document.createElement('td');
+  islemTd.className = 'py-3.5 px-6 font-medium text-slate-900';
+  islemTd.textContent = log.action;
+
+  const turTd = document.createElement('td');
+  turTd.className = 'py-3.5 px-6 text-slate-600';
+  turTd.textContent = log.target_type;
+
+  const adTd = document.createElement('td');
+  adTd.className = 'py-3.5 px-6 text-slate-600 truncate max-w-[200px]';
+  adTd.textContent = log.target_name;
+
+  const detayTd = document.createElement('td');
+  detayTd.className = 'py-3.5 px-6 text-slate-500 text-xs';
+  detayTd.textContent = log.details || '-';
+
+  const tarihTd = document.createElement('td');
+  tarihTd.className = 'py-3.5 px-6 text-slate-500 whitespace-nowrap';
+  tarihTd.textContent = new Date(log.created_at

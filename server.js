@@ -71,6 +71,65 @@ app.post('/api/upload', (req, res) => {
   });
 });
 
+app.get('/api/files', (req, res) => {
+  try {
+    const files = db.prepare('SELECT id, original_name, file_size, created_at, share_token FROM files ORDER BY created_at DESC').all();
+    res.json(files);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+app.get('/download/:token', (req, res) => {
+  const token = req.params.token;
+  if (!uuidRegex.test(token)) {
+    return res.status(404).json({ error: 'Not found' });
+  }
+
+  try {
+    const file = db.prepare('SELECT * FROM files WHERE share_token = ?').get(token);
+    if (!file) {
+      return res.status(404).json({ error: 'Not found' });
+    }
+
+    const filePath = path.join(uploadsDir, file.stored_name);
+    if (!fs.existsSync(filePath)) {
+      return res.status(404).json({ error: 'File not found on disk' });
+    }
+
+    res.download(filePath, file.original_name);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/files/:id', (req, res) => {
+  const id = Number(req.params.id);
+  if (isNaN(id)) {
+    return res.status(400).json({ error: 'Invalid ID' });
+  }
+
+  try {
+    const file = db.prepare('SELECT * FROM files WHERE id = ?').get(id);
+    if (!file) {
+      return res.status(404).json({ error: 'Not found' });
+    }
+
+    const filePath = path.join(uploadsDir, file.stored_name);
+    if (fs.existsSync(filePath)) {
+      fs.unlinkSync(filePath);
+    }
+
+    db.prepare('DELETE FROM files WHERE id = ?').run(id);
+
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 app.listen(PORT, HOST, () => {
   console.log(`Server is running at http://${HOST}:${PORT}`);
 });

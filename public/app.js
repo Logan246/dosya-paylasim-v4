@@ -6,7 +6,7 @@ const bos = document.getElementById('bos');
 
 function mesajGoster(metin, tur) {
   mesaj.textContent = metin;
-  mesaj.className = tur || '';
+  mesaj.className = tur || 'bilgi';
 }
 
 function boyutYaz(bayt) {
@@ -23,7 +23,11 @@ function yedekKopyala(input, bitti) {
 function kopyala(input, dugme) {
   const bitti = () => {
     dugme.textContent = 'Kopyalandı';
-    setTimeout(() => { dugme.textContent = 'Kopyala'; }, 1500);
+    dugme.style.backgroundColor = 'var(--success)';
+    setTimeout(() => { 
+      dugme.textContent = 'Kopyala'; 
+      dugme.style.backgroundColor = '';
+    }, 1500);
   };
   if (navigator.clipboard && window.isSecureContext) {
     navigator.clipboard.writeText(input.value).then(bitti).catch(() => yedekKopyala(input, bitti));
@@ -37,27 +41,36 @@ function satirYap(dosya) {
 
   const ad = document.createElement('td');
   ad.textContent = dosya.original_name;
+  ad.style.fontWeight = '500';
 
   const boyut = document.createElement('td');
   boyut.textContent = boyutYaz(dosya.file_size);
 
   const tarih = document.createElement('td');
-  tarih.textContent = dosya.created_at;
+  tarih.textContent = new Date(dosya.created_at).toLocaleString('tr-TR');
 
   const linkHucre = document.createElement('td');
+  const linkGroup = document.createElement('div');
+  linkGroup.className = 'link-group';
+
   const input = document.createElement('input');
+  input.type = 'text';
   input.className = 'link';
   input.readOnly = true;
   input.value = location.origin + '/download/' + dosya.share_token;
+
   const kopyaDugme = document.createElement('button');
   kopyaDugme.type = 'button';
   kopyaDugme.textContent = 'Kopyala';
   kopyaDugme.addEventListener('click', () => kopyala(input, kopyaDugme));
-  linkHucre.append(input, ' ', kopyaDugme);
+
+  linkGroup.append(input, kopyaDugme);
+  linkHucre.append(linkGroup);
 
   const islem = document.createElement('td');
   const silDugme = document.createElement('button');
   silDugme.type = 'button';
+  silDugme.className = 'danger';
   silDugme.textContent = 'Sil';
   silDugme.addEventListener('click', () => sil(dosya));
   islem.append(silDugme);
@@ -69,7 +82,7 @@ function satirYap(dosya) {
 async function listele() {
   try {
     const cevap = await fetch('/api/files');
-    if (!cevap.ok) throw new Error('Liste alınamadı');
+    if (!cevap.ok) throw new Error('Dosya listesi alınamadı');
     const dosyalar = await cevap.json();
     liste.replaceChildren(...dosyalar.map(satirYap));
     bos.hidden = dosyalar.length > 0;
@@ -79,11 +92,11 @@ async function listele() {
 }
 
 async function sil(dosya) {
-  if (!confirm('"' + dosya.original_name + '" silinsin mi?')) return;
+  if (!confirm('"' + dosya.original_name + '" adlı dosyayı silmek istediğinize emin misiniz?')) return;
   try {
     const cevap = await fetch('/api/files/' + dosya.id, { method: 'DELETE' });
-    if (!cevap.ok) throw new Error('Silinemedi');
-    mesajGoster('Dosya silindi.', 'ok');
+    if (!cevap.ok) throw new Error('Dosya silinemedi');
+    mesajGoster('Dosya başarıyla silindi.', 'ok');
     listele();
   } catch (hata) {
     mesajGoster(hata.message, 'hata');
@@ -95,7 +108,7 @@ form.addEventListener('submit', async (olay) => {
   if (!dosyaSec.files.length) return;
   const veri = new FormData();
   veri.append('file', dosyaSec.files[0]);
-  mesajGoster('Yükleniyor...');
+  mesajGoster('Dosya yükleniyor...', 'bilgi');
   try {
     const cevap = await fetch('/api/upload', { method: 'POST', body: veri });
     if (!cevap.ok) {
@@ -104,7 +117,7 @@ form.addEventListener('submit', async (olay) => {
       throw new Error(metin);
     }
     form.reset();
-    mesajGoster('Yüklendi.', 'ok');
+    mesajGoster('Dosya başarıyla yüklendi.', 'ok');
     listele();
   } catch (hata) {
     mesajGoster(hata.message, 'hata');

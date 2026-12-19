@@ -1,1 +1,36 @@
-Merhaba
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dosya Paylaşım</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; color: #222; }
+    form { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin-bottom: 1rem; }
+    button { padding: .4rem .9rem; cursor: pointer; }
+    #mesaj { min-height: 1.5rem; margin-bottom: 1rem; }
+    .hata { color: #b00020; }
+    .ok { color: #1b7a1b; }
+    .tablo-kutu { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: .5rem; border-bottom: 1px solid #ddd; }
+    input.link { width: 16rem; max-width: 100%; }
+  </style>
+</head>
+<body>
+  <h1>Dosya Paylaşım</h1>
+  <form id="yukleForm">
+    <input type="file" id="dosyaSec" required>
+    <button type="submit">Yükle</button>
+  </form>
+  <div id="mesaj"></div>
+  <div class="tablo-kutu">
+    <table>
+      <thead><tr><th>Ad</th><th>Boyut</th><th>Tarih</th><th>Paylaşım linki</th><th></th></tr></thead>
+      <tbody id="liste"></tbody>
+    </table>
+  </div>
+  <p id="bos" hidden>Henüz dosya yok.</p>
+  <script src="app.js"></script>
+</body>
+</html>

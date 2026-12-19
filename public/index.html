@@ -30,6 +30,14 @@
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
           Yıldızlılar
         </button>
+        <button id="navAktivite" class="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          Aktivite Geçmişi
+        </button>
+        <button id="navSistem" class="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/></svg>
+          Sistem Durumu
+        </button>
       </nav>
     </div>
 
@@ -84,48 +92,83 @@
 
     <!-- İçerik Alanı -->
     <div id="dropZone" class="flex-1 p-6 overflow-y-auto">
-      <!-- Klasörler Bölümü -->
-      <div id="klasorlerBolum" class="mb-8">
-        <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-4">Klasörler</h3>
-        <div id="klasorlerGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"></div>
-      </div>
-
-      <!-- Dosyalar Bölümü -->
-      <div>
-        <div class="flex items-center justify-between mb-4">
-          <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Dosyalar</h3>
-          <select id="siralamaSecim" class="bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-600 focus:outline-none focus:border-indigo-500">
-            <option value="date">En Yeni</option>
-            <option value="name">İsme Göre (A-Z)</option>
-            <option value="size">Boyuta Göre</option>
-          </select>
+      <!-- Ana Görünüm Konteynerleri -->
+      <div id="anaIcerikBolum">
+        <!-- Klasörler Bölümü -->
+        <div id="klasorlerBolum" class="mb-8">
+          <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-4">Klasörler</h3>
+          <div id="klasorlerGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"></div>
         </div>
 
-        <!-- Liste Görünümü -->
-        <div id="listeGörünümKapsayici" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <!-- Dosyalar Bölümü -->
+        <div>
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Dosyalar</h3>
+            <select id="siralamaSecim" class="bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-600 focus:outline-none focus:border-indigo-500">
+              <option value="date">En Yeni</option>
+              <option value="name">İsme Göre (A-Z)</option>
+              <option value="size">Boyuta Göre</option>
+            </select>
+          </div>
+
+          <!-- Liste Görünümü -->
+          <div id="listeGörünümKapsayici" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead>
+                  <tr class="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
+                    <th class="py-3.5 px-6">Dosya Adı</th>
+                    <th class="py-3.5 px-6">Boyut</th>
+                    <th class="py-3.5 px-6">Tarih</th>
+                    <th class="py-3.5 px-6">İndirme</th>
+                    <th class="py-3.5 px-6 text-right">İşlemler</th>
+                  </tr>
+                </thead>
+                <tbody id="liste" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Izgara Görünümü -->
+          <div id="izgaraGörünümKapsayici" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 hidden"></div>
+
+          <!-- Boş Durum -->
+          <div id="bos" class="py-20 text-center text-slate-400 text-sm hidden flex flex-col items-center justify-center gap-2 bg-white rounded-2xl border border-slate-200 mt-4">
+            <svg class="w-12 h-12 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+            <span>Bu dizinde henüz dosya veya klasör bulunmuyor.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Aktivite Geçmişi Bölümü -->
+      <div id="aktiviteBolum" class="hidden">
+        <div class="flex items-center justify-between mb-6">
+          <h2 class="text-lg font-bold text-slate-900">Aktivite Geçmişi</h2>
+          <button id="gecmisTemizleBtn" class="bg-red-50 hover:bg-red-100 text-red-600 px-4 py-2 rounded-xl text-xs font-medium transition-colors">Geçmişi Temizle</button>
+        </div>
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse text-xs sm:text-sm">
               <thead>
                 <tr class="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
-                  <th class="py-3.5 px-6">Dosya Adı</th>
-                  <th class="py-3.5 px-6">Boyut</th>
+                  <th class="py-3.5 px-6">İşlem</th>
+                  <th class="py-3.5 px-6">Hedef Türü</th>
+                  <th class="py-3.5 px-6">Hedef Adı</th>
+                  <th class="py-3.5 px-6">Detaylar</th>
                   <th class="py-3.5 px-6">Tarih</th>
-                  <th class="py-3.5 px-6">İndirme</th>
-                  <th class="py-3.5 px-6 text-right">İşlemler</th>
                 </tr>
               </thead>
-              <tbody id="liste" class="divide-y divide-slate-100"></tbody>
+              <tbody id="aktiviteListe" class="divide-y divide-slate-100"></tbody>
             </table>
           </div>
         </div>
+      </div>
 
-        <!-- Izgara Görünümü -->
-        <div id="izgaraGörünümKapsayici" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 hidden"></div>
-
-        <!-- Boş Durum -->
-        <div id="bos" class="py-20 text-center text-slate-400 text-sm hidden flex flex-col items-center justify-center gap-2 bg-white rounded-2xl border border-slate-200 mt-4">
-          <svg class="w-12 h-12 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
-          <span>Bu dizinde henüz dosya veya klasör bulunmuyor.</span>
+      <!-- Sistem Durumu Bölümü -->
+      <div id="sistemBolum" class="hidden">
+        <h2 class="text-lg font-bold text-slate-900 mb-6">Sistem Durumu</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="sistemKartlarGrid">
+          <!-- Kartlar Dinamik Dolacak -->
         </div>
       </div>
     </div>
@@ -159,15 +202,58 @@
     </div>
   </div>
 
-  <!-- Taşıma Modalı -->
-  <div id="tasiModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
-      <h3 class="font-semibold text-slate-900 mb-4">Dosyayı Taşı</h3>
-      <div id="tasiKlasorListesi" class="space-y-1 max-h-60 overflow-y-auto mb-4 border border-slate-200 rounded-xl p-2"></div>
-      <div class="flex justify-end gap-2">
-        <button id="tasiIptalBtn" class="px-4 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-100 transition-colors">İptal</button>
+  <!-- Gelişmiş Paylaşım Modalı -->
+  <div id="shareModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg p-6">
+      <h3 class="font-semibold text-slate-900 mb-4">Gelişmiş Paylaşım Ayarları</h3>
+      <input type="hidden" id="shareFileId">
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Paylaşım Bağlantısı</label>
+          <div class="flex gap-2">
+            <input type="text" id="shareLinkInput" readonly class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-600">
+            <button type="button" id="shareKopyaBtn" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-xl text-xs font-medium transition-colors">Kopyala</button>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Son Kullanma Tarihi</label>
+          <input type="datetime-local" id="shareExpiresInput" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-700 focus:outline-none focus:border-indigo-500">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Maksimum İndirme Sınırı</label>
+          <input type="number" id="shareMaxDlInput" placeholder="Sınırsız için boş bırakın" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-700 focus:outline-none focus:border-indigo-500">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Parola Koruması</label>
+          <input type="password" id="sharePasswordInput" placeholder="Kaldırmak için boş bırakın" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-700 focus:outline-none focus:border-indigo-500">
+        </div>
+        <div class="flex items-center justify-between pt-2">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="shareRevokedCheckbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+            <span class="text-xs font-medium text-slate-700">Bağlantıyı İptal Et (Devre Dışı Bırak)</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="shareRegenerateCheckbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+            <span class="text-xs font-medium text-slate-700">Linki Yenile (Token Değiştir)</span>
+          </label>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button id="shareIptalBtn" class="px-4 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-100 transition-colors">İptal</button>
+        <button id="shareKaydetBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-xl text-xs font-medium transition-colors shadow-sm">Kaydet</button>
       </div>
     </div>
+  </div>
+
+  <!-- Özel Sağ Tık (Context Menu) -->
+  <div id="contextMenu" class="fixed z-50 bg-white border border-slate-200 rounded-xl shadow-lg py-1 w-48 hidden text-xs font-medium text-slate-700">
+    <button id="ctxOnizle" class="w-full text-left px-4 py-2 hover:bg-slate-50 flex items-center gap-2">Önizle</button>
+    <button id="ctxIndir" class="w-full text-left px-4 py-2 hover:bg-slate-50 flex items-center gap-2">İndir</button>
+    <button id="ctxKopya" class="w-full text-left px-4 py-2 hover:bg-slate-50 flex items-center gap-2">Linki Kopyala</button>
+    <button id="ctxPaylas" class="w-full text-left px-4 py-2 hover:bg-slate-50 flex items-center gap-2">Paylaşım Ayarları</button>
+    <button id="ctxAd" class="w-full text-left px-4 py-2 hover:bg-slate-50 flex items-center gap-2">Yeniden Adlandır</button>
+    <button id="ctxYildiz" class="w-full text-left px-4 py-2 hover:bg-slate-50 flex items-center gap-2">Yıldızla / Kaldır</button>
+    <button id="ctxSil" class="w-full text-left px-4 py-2 hover:bg-slate-50 text-red-600 flex items-center gap-2">Sil</button>
   </div>
 
   <script src="app.js"></script>

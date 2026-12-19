@@ -31,6 +31,7 @@ if (!AUTH_ENABLED) {
 }
 
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
 // HTTPS'e geçince bunları geri aç
 app.use(helmet({ 
@@ -76,6 +77,15 @@ const requireAuth = (req, res, next) => {
   }
 };
 
+function logActivity(action, targetType, targetName, details = null) {
+  try {
+    const stmt = db.prepare('INSERT INTO activity_logs (action, target_type, target_name, details) VALUES (?, ?, ?, ?)');
+    stmt.run(action, targetType, targetName, details);
+  } catch (err) {
+    console.error('Log error:', err);
+  }
+}
+
 // Folders API
 app.get('/api/folders', requireAuth, (req, res) => {
   const parentId = req.query.parentId !== undefined && req.query.parentId !== '' ? Number(req.query.parentId) : null;
@@ -102,6 +112,7 @@ app.post('/api/folders', requireAuth, (req, res) => {
   try {
     const stmt = db.prepare('INSERT INTO folders (name, parent_id) VALUES (?, ?)');
     const info = stmt.run(name.trim(), parentId);
+    logActivity('folder_create', 'folder', name.trim(), `Parent ID: ${parentId}`);
     res.json({ id: info.lastInsertRowid, name: name.trim(), parent_id: parentId });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -119,6 +130,7 @@ app.patch('/api/folders/:id', requireAuth, (req, res) => {
     const folder = db.prepare('SELECT * FROM folders WHERE id = ?').get(id);
     if (!folder) return res.status(404).json({ error: 'Klasör bulunamadı' });
     db.prepare('UPDATE folders SET name = ? WHERE id = ?').run(name.trim(), id);
+    logActivity('rename', 'folder', name.trim(), `Eski ad: ${folder.name}`);
     res.json({ ok: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -126,6 +138,9 @@ app.patch('/api/folders/:id', requireAuth, (req, res) => {
 });
 
 function deleteFolderRecursive(folderId) {
+  const folder = db.prepare('SELECT name FROM folders WHERE id = ?').get(folderId);
+  const folderName = folder ? folder.name : 'Bilinmeyen';
+
   const subFolders = db.prepare('SELECT id FROM folders WHERE parent_id = ?').all(folderId);
   subFolders.forEach(sf => deleteFolderRecursive(sf.id));
 
@@ -139,6 +154,7 @@ function deleteFolderRecursive(folderId) {
 
   db.prepare('DELETE FROM files WHERE folder_id = ?').run(folderId);
   db.prepare('DELETE FROM folders WHERE id = ?').run(folderId);
+  logActivity('delete', 'folder', folderName, 'Klasör ve içeriği silindi');
 }
 
 app.delete('/api/folders/:id', requireAuth, (req, res) => {
@@ -157,7 +173,7 @@ app.delete('/api/folders/:id', requireAuth, (req, res) => {
 // Files API
 app.get('/api/files', requireAuth, (req, res) => {
   try {
-    let query = 'SELECT id, original_name, file_size, created_at, share_token, folder_id, download_count, is_starred, mime_type FROM files WHERE 1=1';
+    let query = 'SELECT id, original_name, file_size, created_at, share_token, folder_id, download_count, is_starred, mime_type, expires_at, max_downloads, share_token_revoked FROM files WHERE 1=1';
     let params = [];
 
     if (req.query.starred === '1') {
@@ -225,6 +241,7 @@ app.post('/api/upload', requireAuth, (req, res) => {
         const mime_type = file.mimetype;
 
         const info = stmt.run(original_name, stored_name, share_token, file_size, user_id, folderId, mime_type);
+        logActivity('upload', 'file', original_name, `Boyut: ${file_size} bayt`);
         results.push({
           id: info.lastInsertRowid,
           original_name,
@@ -255,12 +272,66 @@ app.get('/download/:token', (req, res) => {
       return res.status(404).json({ error: 'Not found' });
     }
 
+    if (file.share_token_revoked === 1) {
+      return res.status(410).json({ error: 'Bu paylaşım linki iptal edilmiştir.' });
+    }
+
+    if (file.expires_at && new Date(file.expires_at) < new Date()) {
+      return res.status(410).json({ error: 'Bu paylaşım linkinin süresi dolmuştur.' });
+    }
+
+    if (file.max_downloads !== null && file.download_count >= file.max_downloads) {
+      return res.status(403).json({ error: 'Maksimum indirme sınırına ulaşıldı.' });
+    }
+
+    if (file.share_password_hash) {
+      const pwd = req.query.pwd || req.headers['x-share-password'];
+      const wantsApi = req.headers['accept'] && req.headers['accept'].includes('application/json');
+
+      if (!pwd) {
+        if (wantsApi) {
+          return res.status(401).json({ error: 'Parola gerekli', passwordRequired: true });
+        }
+        return res.send(`
+          <!DOCTYPE html>
+          <html lang="tr">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>Parola Korumalı Dosya</title>
+            <script src="https://cdn.tailwindcss.com"></script>
+          </head>
+          <body class="bg-slate-50 text-slate-800 min-h-screen flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-8 max-w-md w-full">
+              <h1 class="text-xl font-bold text-slate-900 mb-2">Parola Korumalı Dosya</h1>
+              <p class="text-sm text-slate-500 mb-6">${file.original_name}</p>
+              <form method="GET" class="space-y-4">
+                <input type="password" name="pwd" placeholder="Paylaşım parolasını girin" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500">
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl font-medium text-sm transition-colors shadow-sm">Dosyaya Eriş</button>
+              </form>
+            </div>
+          </body>
+          </html>
+        `);
+      }
+
+      const [salt, key] = file.share_password_hash.split(':');
+      const hash = crypto.scryptSync(pwd, salt, 64).toString('hex');
+      if (hash !== key) {
+        if (wantsApi) {
+          return res.status(401).json({ error: 'Geçersiz parola' });
+        }
+        return res.status(401).send('Geçersiz parola');
+      }
+    }
+
     const filePath = path.join(uploadsDir, file.stored_name);
     if (!fs.existsSync(filePath)) {
       return res.status(404).json({ error: 'File not found on disk' });
     }
 
     db.prepare('UPDATE files SET download_count = download_count + 1 WHERE id = ?').run(file.id);
+    logActivity('download', 'file', file.original_name, `İndirme sayısı: ${file.download_count + 1}`);
 
     const isInline = req.query.inline === '1';
     if (isInline) {
@@ -270,6 +341,49 @@ app.get('/download/:token', (req, res) => {
     } else {
       res.download(filePath, file.original_name);
     }
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.patch('/api/files/:id/share', requireAuth, (req, res) => {
+  const id = Number(req.params.id);
+  if (isNaN(id)) return res.status(400).json({ error: 'Geçersiz ID' });
+
+  const { expires_at, password, max_downloads, regenerate_token, share_token_revoked } = req.body;
+
+  try {
+    const file = db.prepare('SELECT * FROM files WHERE id = ?').get(id);
+    if (!file) return res.status(404).json({ error: 'Dosya bulunamadı' });
+
+    let share_password_hash = file.share_password_hash;
+    if (password !== undefined) {
+      if (!password || !password.trim()) {
+        share_password_hash = null;
+      } else {
+        const salt = crypto.randomBytes(16).toString('hex');
+        const key = crypto.scryptSync(password.trim(), salt, 64).toString('hex');
+        share_password_hash = `${salt}:${key}`;
+      }
+    }
+
+    let share_token = file.share_token;
+    if (regenerate_token) {
+      share_token = crypto.randomUUID();
+    }
+
+    const expAt = expires_at !== undefined ? expires_at : file.expires_at;
+    const maxDL = max_downloads !== undefined ? (max_downloads !== null && max_downloads !== '' ? Number(max_downloads) : null) : file.max_downloads;
+    const revoked = share_token_revoked !== undefined ? (share_token_revoked ? 1 : 0) : file.share_token_revoked;
+
+    db.prepare(`
+      UPDATE files 
+      SET expires_at = ?, share_password_hash = ?, max_downloads = ?, share_token = ?, share_token_revoked = ? 
+      WHERE id = ?
+    `).run(expAt, share_password_hash, maxDL, share_token, revoked, id);
+
+    logActivity('share_update', 'file', file.original_name, 'Paylaşım ayarları güncellendi');
+    res.json({ ok: true, share_token });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -287,6 +401,7 @@ app.patch('/api/files/:id', requireAuth, (req, res) => {
 
     if (original_name !== undefined && typeof original_name === 'string' && original_name.trim()) {
       db.prepare('UPDATE files SET original_name = ? WHERE id = ?').run(original_name.trim(), id);
+      logActivity('rename', 'file', original_name.trim(), `Eski ad: ${file.original_name}`);
     }
     if (is_starred !== undefined) {
       db.prepare('UPDATE files SET is_starred = ? WHERE id = ?').run(is_starred ? 1 : 0, id);
@@ -294,6 +409,7 @@ app.patch('/api/files/:id', requireAuth, (req, res) => {
     if (folder_id !== undefined) {
       const fId = folder_id !== null && folder_id !== '' && folder_id !== 'null' ? Number(folder_id) : null;
       db.prepare('UPDATE files SET folder_id = ? WHERE id = ?').run(fId, id);
+      logActivity('move', 'file', file.original_name, `Yeni klasör ID: ${fId}`);
     }
 
     res.json({ ok: true });
@@ -320,8 +436,78 @@ app.delete('/api/files/:id', requireAuth, (req, res) => {
     }
 
     db.prepare('DELETE FROM files WHERE id = ?').run(id);
+    logActivity('delete', 'file', file.original_name, 'Dosya silindi');
 
     res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Activity Logs API
+app.get('/api/activity', requireAuth, (req, res) => {
+  try {
+    const limit = req.query.limit ? Number(req.query.limit) : 50;
+    const action = req.query.action;
+    let query = 'SELECT * FROM activity_logs WHERE 1=1';
+    let params = [];
+
+    if (action) {
+      query += ' AND action = ?';
+      params.push(action);
+    }
+
+    query += ' ORDER BY created_at DESC LIMIT ?';
+    params.push(limit);
+
+    const logs = db.prepare(query).all(...params);
+    res.json(logs);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/activity', requireAuth, (req, res) => {
+  try {
+    db.prepare('DELETE FROM activity_logs').run();
+    logActivity('trash_empty', 'system', 'Aktivite Geçmişi', 'Geçmiş temizlendi');
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// System Info API
+app.get('/api/system/info', requireAuth, (req, res) => {
+  try {
+    const dbPathFile = path.join(__dirname, 'data', 'database.sqlite');
+    let dbSize = 0;
+    if (fs.existsSync(dbPathFile)) {
+      dbSize = fs.statSync(dbPathFile).size;
+    }
+
+    const filesCount = db.prepare('SELECT COUNT(*) as cnt FROM files').get().cnt;
+    const foldersCount = db.prepare('SELECT COUNT(*) as cnt FROM folders').get().cnt;
+    
+    let uploadsSize = 0;
+    if (fs.existsSync(uploadsDir)) {
+      const files = fs.readdirSync(uploadsDir);
+      files.forEach(f => {
+        const fp = path.join(uploadsDir, f);
+        if (fs.statSync(fp).isFile()) {
+          uploadsSize += fs.statSync(fp).size;
+        }
+      });
+    }
+
+    res.json({
+      uptime: process.uptime(),
+      nodeVersion: process.version,
+      dbSize,
+      filesCount,
+      foldersCount,
+      uploadsSize
+    });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

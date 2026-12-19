@@ -25,7 +25,19 @@ db.exec(`
     share_token TEXT UNIQUE NOT NULL,
     file_size INTEGER NOT NULL,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-  )
+  );
+
+  CREATE TABLE IF NOT EXISTS activity_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    action TEXT NOT NULL,
+    target_type TEXT NOT NULL,
+    target_name TEXT NOT NULL,
+    details TEXT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_activity_logs_created_at ON activity_logs(created_at);
+  CREATE INDEX IF NOT EXISTS idx_files_expires_at ON files(expires_at);
 `);
 
 const columnsToAdd = [
@@ -33,7 +45,11 @@ const columnsToAdd = [
   { name: 'folder_id', type: 'INTEGER NULL' },
   { name: 'download_count', type: 'INTEGER DEFAULT 0' },
   { name: 'is_starred', type: 'INTEGER DEFAULT 0' },
-  { name: 'mime_type', type: 'TEXT' }
+  { name: 'mime_type', type: 'TEXT' },
+  { name: 'expires_at', type: 'DATETIME NULL' },
+  { name: 'share_password_hash', type: 'TEXT NULL' },
+  { name: 'max_downloads', type: 'INTEGER NULL' },
+  { name: 'share_token_revoked', type: 'INTEGER DEFAULT 0' }
 ];
 
 columnsToAdd.forEach(col => {
